@@ -1,0 +1,340 @@
+@model IEnumerable<financial_tracker.Models.Transaction>
+@{
+    ViewBag.Title = "Транзакції";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --strike-orange: #FFB347;
+        --strike-red: #f56565;
+        --strike-teal: #38b2ac;
+    }
+
+    .btn-action {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        border: 1px solid #eee;
+        cursor: pointer;
+        transition: 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    .btn-edit {
+        background: #fffaf0;
+        color: var(--strike-orange);
+        border-color: #ffe4b5;
+    }
+
+        .btn-edit:hover {
+            background: var(--strike-orange);
+            color: white;
+            transform: scale(1.1);
+        }
+
+    .btn-delete {
+        background: #fff5f5;
+        color: var(--strike-red);
+        border-color: #fed7d7;
+    }
+
+        .btn-delete:hover {
+            background: var(--strike-red);
+            color: white;
+            transform: scale(1.1);
+        }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+    }
+
+    .strike-modal {
+        background: white;
+        padding: 40px;
+        border-radius: 35px;
+        width: 90%;
+        max-width: 420px;
+        text-align: center;
+        box-shadow: 0 25px 60px rgba(0,0,0,0.2);
+        animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @@keyframes popIn {
+        from {
+            transform: scale(0.8);
+            opacity: 0;
+        }
+
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    .modal-btn {
+        padding: 16px 30px;
+        border-radius: 18px;
+        border: none;
+        font-weight: 800;
+        cursor: pointer;
+        transition: 0.2s;
+        min-width: 130px;
+        font-size: 1rem;
+    }
+
+    .btn-confirm {
+        background: var(--strike-red);
+        color: white;
+        margin-right: 12px;
+    }
+
+    .btn-cancel {
+        background: #f0f0f0;
+        color: #666;
+    }
+
+    .filter-input {
+        width: 100%;
+        padding: 12px;
+        border-radius: 15px;
+        border: 1px solid #eee;
+        background: #fafafa;
+        font-size: 0.9rem;
+        box-sizing: border-box;
+    }
+</style>
+
+<div class="strike-container">
+    <h2 style="font-weight: 900; color: #333; margin-bottom: 30px; display: flex; align-items: center; gap: 15px;">
+        <span style="background: var(--strike-orange); width: 10px; height: 35px; border-radius: 5px; display: inline-block;"></span> 📜 Мої транзакції
+    </h2>
+
+    @* АДАПТИВНІ КНОПКИ ДОДАВАННЯ *@
+    <div class="flex-buttons-grid">
+        <button onclick="showForm('Income')" style="background: #e6fffa; border: 2px solid #38b2ac;">
+            <span style="font-size: 2rem;">💰</span> <b style="color: #2c7a7b; font-size: 1.2rem;">Додати дохід</b>
+        </button>
+        <button onclick="showForm('Expense')" style="background: #fff5f5; border: 2px solid #f56565;">
+            <span style="font-size: 2rem;">💸</span> <b style="color: #c53030; font-size: 1.2rem;">Додати витрату</b>
+        </button>
+    </div>
+
+    @* БЛОК ФІЛЬТРІВ *@
+    <div style="background: white; border-radius: 35px; padding: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.03); margin-bottom: 30px; border: 1px solid #f9f9f9;">
+        <form method="get" action="@Url.Action("Index")" class="filter-form-grid">
+            <div>
+                <label style="font-size: 0.75rem; color: #bbb; font-weight: 800; margin-left: 5px; text-transform: uppercase;">Категорія</label>
+                <select name="category" class="filter-input">
+                    <option value="">Усі</option>
+                    @if (ViewBag.Categories != null)
+                    {
+                        foreach (var cat in ViewBag.Categories)
+                        {
+                            <option value="@cat" @(Request.QueryString["category"] == cat ? "selected" : "")>@cat</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label style="font-size: 0.75rem; color: #bbb; font-weight: 800; margin-left: 5px; text-transform: uppercase;">Від</label>
+                <input type="date" name="dateFrom" value="@Request.QueryString["dateFrom"]" class="filter-input">
+            </div>
+
+            <div>
+                <label style="font-size: 0.75rem; color: #bbb; font-weight: 800; margin-left: 5px; text-transform: uppercase;">До</label>
+                <input type="date" name="dateTo" value="@Request.QueryString["dateTo"]" class="filter-input">
+            </div>
+
+            <div>
+                <label style="font-size: 0.75rem; color: #bbb; font-weight: 800; margin-left: 5px; text-transform: uppercase;">Мін. сума</label>
+                <input type="number" name="minAmount" value="@Request.QueryString["minAmount"]" placeholder="0" class="filter-input">
+            </div>
+
+            <div style="display: flex; gap: 10px; width: 100%;">
+                <button type="submit" style="flex: 2; padding: 12px; background: var(--strike-orange); color: white; border: none; border-radius: 15px; font-weight: 800; cursor: pointer; transition: 0.2s;">🔍</button>
+                <a href="@Url.Action("Index")" style="flex: 1; padding: 12px; background: #f5f5f5; color: #aaa; border-radius: 15px; text-align: center; text-decoration: none; font-weight: 800; display: flex; align-items: center; justify-content: center;">✕</a>
+            </div>
+        </form>
+    </div>
+
+    @* ФОРМА ЗАПИСУ *@
+    <div id="transForm" style="display: none; background: white; padding: 35px; border-radius: 35px; box-shadow: 0 15px 40px rgba(0,0,0,0.06); margin-bottom: 40px; border: 1px solid #f0f0f0;">
+        <h3 id="formTitle" style="margin-top: 0; font-weight: 800;">Додати запис</h3>
+        @using (Html.BeginForm("Save", "Transactions", FormMethod.Post, new { id = "mainForm" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="transId" value="0" />
+            <input type="hidden" name="type" id="transType" />
+
+            <div class="inputs-triple-grid">
+                <div>
+                    <label style="display: block; font-weight: 600; color: #777; margin-bottom: 8px;">Сума (грн)</label>
+                    <input type="text" name="amount" id="formAmount" required placeholder="0.00" oninput="this.value = this.value.replace(/[^0-9.,]/g, '').replace(',', '.')" style="width: 100%; padding: 15px; border-radius: 18px; border: 2px solid #eee; box-sizing: border-box;" />
+                </div>
+
+                <div>
+                    <label style="display: block; font-weight: 600; color: #777; margin-bottom: 8px;">Дата</label>
+                    <input type="datetime-local" name="date" id="transDate" required style="width: 100%; padding: 15px; border-radius: 18px; border: 2px solid #eee; box-sizing: border-box; background: white;" />
+                </div>
+
+                <div>
+                    <label style="display: block; font-weight: 600; color: #777; margin-bottom: 8px;">Категорія</label>
+                    <select name="category" id="categorySelect" style="width: 100%; padding: 15px; border-radius: 18px; border: 2px solid #eee; box-sizing: border-box; background: white;"></select>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 25px;">
+                <label style="display: block; font-weight: 600; color: #777; margin-bottom: 8px;">Коментар</label>
+                <input type="text" name="note" id="formNote" placeholder="..." style="width: 100%; padding: 15px; border-radius: 18px; border: 2px solid #eee; box-sizing: border-box;" />
+            </div>
+
+            <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                <button type="submit" style="flex: 2; min-width: 180px; padding: 18px; background: var(--strike-orange); color: white; border: none; border-radius: 20px; font-weight: 800; cursor: pointer;">Зберегти</button>
+                <button type="button" onclick="hideForm()" style="flex: 1; min-width: 100px; padding: 18px; background: #f5f5f5; color: #666; border: none; border-radius: 20px; font-weight: 800; cursor: pointer;">Скасувати</button>
+            </div>
+        }
+    </div>
+
+    @* ТАБЛИЦЯ ІЗ ЗАХИСТОМ ВІД ВИЇЗДУ *@
+    <div style="background: white; border-radius: 35px; padding: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.03);">
+        <div class="table-responsive-wrapper">
+            <table class="strike-table">
+                <thead>
+                    <tr style="border-bottom: 2px solid #f9f9f9; color: #bbb; text-transform: uppercase; font-size: 0.85rem;">
+                        <th style="padding: 15px;">Дата</th>
+                        <th style="padding: 15px;">Категорія</th>
+                        <th style="padding: 15px;">Сума</th>
+                        <th style="padding: 15px;">Коментар</th>
+                        <th style="padding: 15px; text-align: center;">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr style="border-bottom: 1px solid #f9f9f9;">
+                            <td style="padding: 15px; color: #888; white-space: nowrap;">@item.Date.ToString("dd.MM HH:mm")</td>
+                            <td style="padding: 15px; font-weight: 700; white-space: nowrap;">@item.Category</td>
+                            <td style="padding: 15px; font-weight: 900; color: @(item.Type == "Income" ? "var(--strike-teal)" : "var(--strike-red)"); white-space: nowrap;">
+                                @(item.Type == "Income" ? "+" : "")@item.Amount.ToString("N2") ₴
+                            </td>
+                            <td style="padding: 15px; color: #777;">@item.Note</td>
+                            <td style="padding: 15px; text-align: center;">
+                                <div style="display: flex; justify-content: center; gap: 8px;">
+                                    <button class="btn-action btn-edit" onclick="prepareEdit(this)"
+                                            data-id="@item.Id"
+                                            data-amount="@Math.Abs(item.Amount).ToString("F2").Replace(",", ".")"
+                                            data-type="@item.Type"
+                                            data-cat="@item.Category"
+                                            data-note="@item.Note"
+                                            data-date="@item.Date.ToString("yyyy-MM-ddTHH:mm")">
+                                        ✏️
+                                    </button>
+                                    <button class="btn-action btn-delete" onclick="askDelete(@item.Id)">🗑️</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="deleteModal" class="modal-overlay">
+    <div class="strike-modal">
+        <div style="font-size: 4rem; margin-bottom: 20px;">🗑️</div>
+        <h2 style="font-weight: 900; color: #333;">Видалити запис?</h2>
+        <p style="color: #888; margin: 15px 0 35px;">Це неможливо буде скасувати.</p>
+        @using (Html.BeginForm("Delete", "Transactions", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="deleteId" />
+            <div style="display: flex; justify-content: center;">
+                <button type="submit" class="modal-btn btn-confirm">Видалити</button>
+                <button type="button" class="modal-btn btn-cancel" onclick="closeModal()">Скасувати</button>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    const incomeCats = ["💼 Зарплата", "🎁 Подарунок", "💰 Дивіденди", "📈 Кешбек", "💵 Інше"];
+    const expenseCats = ["🍕 Продукти", "🚗 Транспорт", "🚕 Таксі", "🏠 Житло", "🎮 Розваги", "🛍️ Покупки", "💊 Здоров'я"];
+
+    function setMaxDate() {
+        const now = new Date();
+        const maxDate = new Date(now.getTime() - (now.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+        document.getElementById('transDate').max = maxDate;
+        return maxDate;
+    }
+
+    function fillCategories(type, selected = "") {
+        const select = document.getElementById('categorySelect');
+        select.innerHTML = "";
+        const list = (type === 'Income') ? incomeCats : expenseCats;
+        list.forEach(cat => {
+            let opt = document.createElement('option');
+            opt.value = cat;
+            opt.innerHTML = cat;
+            if (cat === selected) opt.selected = true;
+            select.appendChild(opt);
+        });
+    }
+
+    function showForm(type) {
+        document.getElementById('transId').value = "0";
+        document.getElementById('transType').value = type;
+        document.getElementById('formAmount').value = "";
+        document.getElementById('formNote').value = "";
+        const title = document.getElementById('formTitle');
+        title.innerText = (type === 'Income') ? '📈 Додати дохід' : '📉 Додати витрату';
+        title.style.color = (type === 'Income') ? 'var(--strike-teal)' : 'var(--strike-red)';
+        fillCategories(type);
+        document.getElementById('transDate').value = setMaxDate();
+        document.getElementById('transForm').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prepareEdit(btn) {
+        setMaxDate();
+        document.getElementById('transId').value = btn.getAttribute('data-id');
+        const type = btn.getAttribute('data-type');
+        document.getElementById('transType').value = type;
+        document.getElementById('formAmount').value = btn.getAttribute('data-amount');
+        document.getElementById('formNote').value = btn.getAttribute('data-note');
+        document.getElementById('transDate').value = btn.getAttribute('data-date');
+        document.getElementById('formTitle').innerText = '✏️ Редагувати запис';
+        document.getElementById('formTitle').style.color = 'var(--strike-orange)';
+        fillCategories(type, btn.getAttribute('data-cat'));
+        document.getElementById('transForm').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function askDelete(id) {
+        document.getElementById('deleteId').value = id;
+        document.getElementById('deleteModal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('deleteModal').style.display = 'none'; }
+    function hideForm() { document.getElementById('transForm').style.display = 'none'; }
+
+    document.getElementById('mainForm').onsubmit = function () {
+        const amountInput = document.getElementById('formAmount');
+        amountInput.value = amountInput.value.replace(',', '.');
+    };
+</script>

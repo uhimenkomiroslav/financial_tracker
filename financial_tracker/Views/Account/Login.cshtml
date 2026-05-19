@@ -1,0 +1,236 @@
+﻿@model financial_tracker.Models.LoginViewModel
+@{
+    ViewBag.Title = "Вхід";
+}
+
+<div class="login-wrapper">
+    <div class="login-card">
+
+        <img src="@Url.Content("~/Content/Images/cat_login.png")" class="login-cat" alt="STRIKE Cat" />
+
+        <h2 class="login-title">Вітаємо у STRIKE!</h2>
+        <p class="login-subtitle">Увійдіть у свій фінансовий кабінет 🗝️</p>
+
+        @using (Html.BeginForm("Login", "Account", new { ReturnUrl = ViewBag.ReturnUrl }, FormMethod.Post, new { role = "form", @class = "login-form", autocomplete = "on" }))
+        {
+            @Html.AntiForgeryToken()
+
+            if (!ViewData.ModelState.IsValid)
+            {
+                <div class="login-error-summary">
+                    @Html.ValidationSummary(false, "")
+                </div>
+            }
+
+            @* Електронна пошта *@
+            <div class="login-input-group">
+                <label class="login-input-label">Електронна пошта</label>
+                <input type="email" name="Email" id="login_email" placeholder="your@email.com" required autocomplete="username" class="login-input-field" />
+            </div>
+
+            @* Пароль *@
+            <div class="login-input-group" style="margin-bottom: 30px !important;">
+                <label class="login-input-label">Пароль</label>
+                <input type="password" name="Password" placeholder="••••••••" required autocomplete="current-password" class="login-input-field" />
+            </div>
+
+            <button type="submit" class="login-btn">УВІЙТИ</button>
+
+            <div style="margin-top: 20px !important; display: block !important; width: 100% !important;">
+                <a href="@Url.Action("SimpleReset", "Account")"
+                   onclick="this.href='@Url.Action("SimpleReset", "Account")?email=' + encodeURIComponent(document.getElementById('login_email').value);"
+                   class="login-forgot-link">
+                    Забули пароль?
+                </a>
+            </div>
+        }
+
+        <div class="login-footer">
+            Ще не маєте акаунту? <a href="@Url.Action("Register", "Account")" class="login-register-link">Зареєструватися</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Базові стилі контейнерів */
+    .login-wrapper {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        min-height: 85vh !important;
+        padding: 20px !important;
+        font-family: 'Segoe UI', sans-serif !important;
+        box-sizing: border-box !important;
+    }
+
+    .login-card {
+        background: white !important;
+        padding: 45px 40px !important;
+        border-radius: 40px !important;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.1) !important;
+        width: 100% !important;
+        max-width: 480px !important;
+        text-align: center !important;
+        box-sizing: border-box !important;
+        display: block !important;
+    }
+
+    .login-cat {
+        width: 140px !important;
+        height: auto !important;
+        margin: 0 auto 20px auto !important;
+        display: block !important;
+    }
+
+    .login-title {
+        font-weight: 800 !important;
+        font-size: 2.5rem !important;
+        margin: 0 0 10px 0 !important;
+        color: #333 !important;
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .login-subtitle {
+        color: #888 !important;
+        margin-bottom: 35px !important;
+        font-size: 1.1rem !important;
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .login-form {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        box-sizing: border-box !important;
+    }
+
+    .login-error-summary {
+        color: #d9534f !important;
+        margin-bottom: 20px !important;
+        text-align: left !important;
+        background: #fff5f5 !important;
+        padding: 15px !important;
+        border-radius: 15px !important;
+        border: 1px solid #ffebeb !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        display: block !important;
+    }
+
+    .login-input-group {
+        text-align: left !important;
+        margin-bottom: 20px !important;
+        width: 100% !important;
+        display: block !important;
+        box-sizing: border-box !important;
+    }
+
+    .login-input-label {
+        display: block !important;
+        font-weight: 600 !important;
+        margin-bottom: 10px !important;
+        color: #444 !important;
+        width: 100% !important;
+    }
+
+    .login-input-field {
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        display: block !important;
+        padding: 18px 25px !important;
+        background: #f0f4ff !important;
+        border: 2px solid transparent !important;
+        border-radius: 20px !important;
+        font-size: 1rem !important;
+        box-sizing: border-box !important;
+        outline: none !important;
+        margin: 0 !important;
+    }
+
+    .login-forgot-link {
+        color: #FFB347 !important;
+        text-decoration: none !important;
+        font-weight: 600 !important;
+        font-size: 0.95rem !important;
+    }
+
+    .login-footer {
+        margin-top: 35px !important;
+        color: #666 !important;
+        font-size: 1rem !important;
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .login-register-link {
+        color: #FFB347 !important;
+        font-weight: 800 !important;
+        text-decoration: none !important;
+    }
+
+    .login-btn {
+        background: #FFB347 !important;
+        color: white !important;
+        border: none !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        display: block !important;
+        padding: 20px !important;
+        border-radius: 20px !important;
+        font-weight: 800 !important;
+        font-size: 1.2rem !important;
+        cursor: pointer !important;
+        text-transform: uppercase !important;
+        transition: 0.3s !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        letter-spacing: 1px !important;
+    }
+
+        .login-btn:hover {
+            background: #ff9f1c !important;
+            transform: translateY(-2px) !important;
+        }
+
+    /* АДАПТИВНІСТЬ ДЛЯ СМАРТФОНІВ (МЕДІА-ЗАПИТ) */
+    @@media (max-width: 576px) {
+        .login-wrapper {
+            padding: 10px !important;
+        }
+
+        .login-card {
+            padding: 25px 20px !important;
+            border-radius: 25px !important;
+        }
+
+        .login-cat {
+            width: 100px !important;
+            margin-bottom: 15px !important;
+        }
+
+        .login-title {
+            font-size: 1.8rem !important;
+        }
+
+        .login-subtitle {
+            margin-bottom: 25px !important;
+            font-size: 0.95rem !important;
+        }
+
+        .login-input-field {
+            padding: 14px 18px !important;
+            border-radius: 15px !important;
+            font-size: 0.95rem !important;
+        }
+
+        .login-btn {
+            padding: 16px !important;
+            border-radius: 15px !important;
+            font-size: 1.1rem !important;
+        }
+    }
+</style>

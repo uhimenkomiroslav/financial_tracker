@@ -1,0 +1,261 @@
+﻿<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - STRIKE</title>
+
+    @using Microsoft.AspNet.Identity
+    <link href="~/Content/Site.css" rel="stylesheet" />
+    <style>
+        :root {
+            --primary-orange: #FFB347;
+            --hover-orange: #ff9f1c;
+            --sidebar-bg: #f8f9fa;
+            --text-dark: #333;
+            --disabled-color: #999;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f0f2f5;
+        }
+
+        /* МАГІЧНЕ ПРИХОВУВАННЯ РЕКЛАМИ SOMEE */
+        div[style*="position: fixed; z-index: 2147483647"],
+        div[style*="opacity: 0.9"],
+        div[style*="z-index:999999"],
+        div[style*="background-color: black"],
+        a[href*="somee.com"],
+        center a[href*="somee.com"] {
+            display: none !important;
+            visibility: hidden !important;
+            height: 0 !important;
+            width: 0 !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+        body {
+            padding-bottom: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        /* Сайдбар - Оптимальна ширина */
+        .sidebar {
+            width: 290px;
+            position: fixed;
+            height: 100vh;
+            background: var(--sidebar-bg);
+            border-right: 1px solid #ddd;
+            padding: 25px 0;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .brand-container {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 0 15px;
+        }
+
+        .logo {
+            width: 90px;
+            height: auto;
+            display: block;
+            margin: 0 auto 10px;
+        }
+
+        .brand-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin: 0;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* Меню */
+        .nav-menu {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            margin: 5px 15px;
+            background: #fff;
+            border-radius: 15px;
+            text-decoration: none;
+            color: #444;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            border: 2px solid transparent;
+        }
+
+        /* Контейнер для тексту профілю */
+        .profile-text-container {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+        }
+
+        .user-email-small {
+            font-size: 10px;
+            font-weight: 400;
+            opacity: 0.7;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 160px;
+        }
+
+        .nav-link span:last-child {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 170px;
+            display: inline-block;
+        }
+
+        .nav-link.active {
+            background: var(--primary-orange) !important;
+            color: white !important;
+            box-shadow: 0 4px 12px rgba(255, 179, 71, 0.4);
+            transform: scale(1.02);
+            border-color: var(--primary-orange);
+        }
+
+        .nav-link.disabled {
+            opacity: 0.5;
+            background: #eee;
+            color: var(--disabled-color);
+            cursor: not-allowed;
+            pointer-events: none;
+            filter: grayscale(1);
+            box-shadow: none;
+        }
+
+        .nav-link:not(.disabled):not(.active):hover {
+            border-color: var(--primary-orange);
+            color: var(--primary-orange);
+            transform: translateX(5px);
+            background: #fff9f0;
+        }
+
+        /* КОНТЕНТ */
+        .main-content {
+            margin-left: 290px;
+            padding: 30px;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        @@media (max-width: 768px) {
+            .sidebar {
+                width: 80px;
+                padding: 15px 0;
+            }
+
+            .nav-link {
+                margin: 5px 10px;
+                padding: 12px;
+                justify-content: center;
+            }
+
+            .nav-link span:first-child {
+                margin-right: 0 !important;
+            }
+
+            .brand-name, .nav-link span:last-child, .user-email-small {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 80px;
+                padding: 15px;
+            }
+
+            .logo {
+                width: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    @{
+        bool isAuth = Request.IsAuthenticated;
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    }
+
+    <div class="sidebar">
+        <div class="brand-container">
+            <img src="@Url.Content("~/Content/Images/logo.png")" alt="STRIKE Logo" class="logo" />
+            <h4 class="brand-name">ФІНАНСОВИЙ ТРЕКЕР</h4>
+        </div>
+
+        <nav class="nav-menu">
+            <div class="nav-group-top">
+                <a href="@(isAuth ? Url.Action("Index", "Home") : "#")"
+                   class="nav-link @(isAuth ? "" : "disabled") @(currentController == "Home" && currentAction == "Index" ? "active" : "")">
+                    <span style="margin-right:10px">🏠</span> <span>Головна</span>
+                </a>
+
+                <a href="@(isAuth ? Url.Action("Analytics", "Home") : "#")"
+                   class="nav-link @(isAuth ? "" : "disabled") @(currentAction == "Analytics" ? "active" : "")">
+                    <span style="margin-right:10px">📊</span> <span>Аналітика</span>
+                </a>
+
+                <a href="@(isAuth ? Url.Action("Index", "Transactions") : "#")"
+                   class="nav-link @(isAuth ? "" : "disabled") @(currentController == "Transactions" ? "active" : "")">
+                    <span style="margin-right:10px">📜</span> <span>Транзакції</span>
+                </a>
+
+                <a href="@(isAuth ? Url.Action("Quests", "Home") : "#")"
+                   class="nav-link @(isAuth ? "" : "disabled") @(currentAction == "Quests" ? "active" : "")">
+                    <span style="margin-right:10px">📋</span> <span>Квести</span>
+                </a>
+
+                <a href="@(isAuth ? Url.Action("Rating", "Home") : "#")"
+                   class="nav-link @(isAuth ? "" : "disabled") @(currentAction == "Rating" ? "active" : "")">
+                    <span style="margin-right:10px">⭐</span> <span>Рейтинг</span>
+                </a>
+            </div>
+
+            <div class="nav-group-bottom" style="margin-top: auto; padding-top: 20px; border-top: 1px solid #eee;">
+                @if (!isAuth)
+                {
+                    <a href="@Url.Action("Login", "Account")" class="nav-link" style="background: var(--primary-orange); color: white;">
+                        <span style="margin-right:10px">🔑</span> <span>Увійти</span>
+                    </a>
+                }
+                else
+                {
+                    <a href="@Url.Action("Index", "Manage")"
+                       class="nav-link @(currentController == "Manage" ? "active" : "")">
+                        <span style="margin-right:10px">👤</span>
+                        <div class="profile-text-container">
+                            <span>Профіль</span>
+                            <span class="user-email-small">@(User.Identity.GetUserName())</span>
+                        </div>
+                    </a>
+                }
+            </div>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        @RenderBody()
+    </div>
+
+    @RenderSection("scripts", required: false)
+</body>
+</html>

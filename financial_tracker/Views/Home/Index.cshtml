@@ -1,0 +1,166 @@
+﻿@{
+    ViewBag.Title = "Головна";
+}
+
+<div class="strike-container">
+
+    @* 1. ВЕЛИКЕ ПРИВІТАННЯ З КОТОМ *@
+    <div class="welcome-banner">
+        <div style="position: absolute; top: -50px; right: -50px; width: 250px; height: 250px; background: radial-gradient(circle, #fff3e0 0%, transparent 70%); border-radius: 50%; z-index: 0;"></div>
+        <div style="position: absolute; bottom: -20px; left: -20px; width: 150px; height: 150px; background: radial-gradient(circle, #fffcf5 0%, transparent 70%); border-radius: 50%; z-index: 0;"></div>
+
+        <div style="position: relative; z-index: 1;">
+            <div style="margin-top: -30px; margin-bottom: 0px; display: flex; justify-content: center; height: 180px; align-items: center; position: relative;">
+                <img src="@Url.Content("~/Content/Images/cat_home.png")"
+                     style="height: 240px; width: auto; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); animation: float 3s ease-in-out infinite; object-fit: contain; position: absolute; z-index: 10;"
+                     alt="STRIKE Boss Cat" />
+            </div>
+
+            <h1 class="welcome-title">
+                Вітаємо у <span style="color: #FFB347; text-shadow: 2px 2px 0px rgba(255,179,71,0.1);">STRIKE</span>!
+            </h1>
+
+            <p class="welcome-subtitle">
+                Твій особистий фінансовий кабінет активовано. <br />
+                Керуй фінансами легко та досягай нових <span style="color: #FFB347;">вершин</span>! 🚀
+            </p>
+
+            <div class="btn-flex-group">
+                <a href="@Url.Action("Index", "Transactions")" class="main-btn-orange">
+                    <span style="margin-right: 8px;">➕</span> Додати транзакцію
+                </a>
+                <a href="@Url.Action("Index", "Manage")" class="main-btn-outline">
+                    <span style="margin-right: 8px;">👤</span> Мій профіль
+                </a>
+            </div>
+        </div>
+    </div>
+
+    @* 2. АДАПТИВНІ БЛОКИ АНАЛІТИКИ *@
+    <div class="dashboard-grid">
+
+        @* Картка Балансу *@
+        <div class="info-card" style="border-left: 6px solid #FFB347;">
+            <div class="card-inner-flex">
+                <div class="card-icon-box" style="background: #fff5e6;">💰</div>
+                <div>
+                    <h3 style="margin: 0; color: #333; font-weight: 800; font-size: 1.4rem;">Ваш Баланс</h3>
+                    <p style="margin: 0; color: #888; font-size: 0.9rem;">Останнє оновлення: щойно</p>
+                </div>
+            </div>
+            <div class="card-big-value">
+                @ViewBag.Balance <span style="color: #FFB347; font-size: 1.5rem; font-weight: 600;">UAH</span>
+            </div>
+            <a href="@Url.Action("Index", "Transactions")" class="card-link" style="color: #FFB347;">
+                Повна історія <span>→</span>
+            </a>
+        </div>
+
+        @* Картка Квестів *@
+        <div class="info-card" style="border-left: 6px solid #4a90e2;">
+            <div class="card-inner-flex">
+                <div class="card-icon-box" style="background: #f0f4ff;">⚡</div>
+                <div>
+                    <h3 style="margin: 0; color: #333; font-weight: 800; font-size: 1.4rem;">Квести</h3>
+                    <p style="margin: 0; color: #888; font-size: 0.9rem;">Доступно нових: 3</p>
+                </div>
+            </div>
+            <p style="color: #666; margin-bottom: 25px; line-height: 1.6; font-weight: 500;">Виконуй завдання, заощаджуй кошти та отримуй бали рейтингу!</p>
+            <a href="@Url.Action("Quests", "Home")" class="card-link" style="color: #4a90e2;">
+                До списку квестів <span>→</span>
+            </a>
+        </div>
+
+        @* Картка Рейтингу *@
+        <div class="info-card" style="border-left: 6px solid #ff5e5e;">
+            <div class="card-inner-flex">
+                <div class="card-icon-box" style="background: #fff0f0;">🪙</div>
+                <div>
+                    <h3 style="margin: 0; color: #333; font-weight: 800; font-size: 1.4rem;">Ваш Рейтинг</h3>
+                    <p style="margin: 0; color: #888; font-size: 0.9rem;">Позиція в топі: #@ViewBag.UserRank</p>
+                </div>
+            </div>
+            <div class="card-big-value" style="font-size: 2.2rem; margin-bottom: 10px;">
+                @ViewBag.Points <span style="color: #ff5e5e; font-size: 1.2rem; font-weight: 600;">балів</span>
+            </div>
+
+            <div style="width: 100%; background: #f0f0f0; height: 12px; border-radius: 10px; margin-bottom: 20px; overflow: hidden;">
+                <div style="width: @(ViewBag.Points > 100 ? 100 : ViewBag.Points)%; background: linear-gradient(90deg, #ff5e5e, #ff8a8a); height: 100%; border-radius: 10px; transition: 1s ease-in-out;"></div>
+            </div>
+            <a href="@Url.Action("Rating", "Home")" class="card-link" style="color: #ff5e5e;">
+                Таблиця лідерів <span>→</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@keyframes float {
+        0% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-15px);
+        }
+
+        100% {
+            transform: translateY(0px);
+        }
+    }
+
+    .main-btn-orange {
+        background: #FFB347;
+        color: white;
+        padding: 18px 45px;
+        border-radius: 22px;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 1.1rem;
+        transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 10px 25px rgba(255, 179, 71, 0.35);
+        display: inline-block;
+    }
+
+        .main-btn-orange:hover {
+            background: #ff9f1c;
+            transform: translateY(-5px) scale(1.03);
+            box-shadow: 0 15px 30px rgba(255, 179, 71, 0.45);
+        }
+
+    .main-btn-outline {
+        border: 2px solid #FFB347;
+        color: #FFB347;
+        padding: 18px 45px;
+        border-radius: 22px;
+        text-decoration: none;
+        font-weight: 800;
+        font-size: 1.1rem;
+        transition: 0.3s;
+        display: inline-block;
+    }
+
+        .main-btn-outline:hover {
+            background: rgba(255, 179, 71, 0.05);
+            transform: translateY(-5px);
+        }
+
+    .card-link {
+        font-weight: 800;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1rem;
+        transition: 0.2s;
+    }
+
+        .card-link span {
+            font-size: 1.3rem;
+            transition: 0.3s;
+        }
+
+        .card-link:hover span {
+            transform: translateX(5px);
+        }
+</style>

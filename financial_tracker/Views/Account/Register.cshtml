@@ -1,0 +1,229 @@
+﻿@model financial_tracker.Models.RegisterViewModel
+@{
+    ViewBag.Title = "Реєстрація";
+}
+
+<div class="register-wrapper">
+    <div class="register-card">
+
+        <img src="@Url.Content("~/Content/Images/cat_register.png")" class="register-cat" alt="Кіт-стартапер" />
+
+        <h2 class="register-title">Реєстрація</h2>
+        <p class="register-subtitle">Візьми фінанси під контроль 🎯</p>
+
+        @using (Html.BeginForm("Register", "Account", FormMethod.Post, new { @class = "register-form", autocomplete = "off" }))
+        {
+            @Html.AntiForgeryToken()
+
+            if (!ViewData.ModelState.IsValid)
+            {
+                <div class="register-error-summary">
+                    @Html.ValidationSummary(false, "")
+                </div>
+            }
+
+            <div class="form-input-group">
+                <label class="form-input-label">Електронна пошта</label>
+                <input type="text" name="Email" placeholder="your@mail.com" required value="@(Request.Form["Email"])" class="form-input-field" />
+            </div>
+
+            <div class="form-input-group">
+                <label class="form-input-label">Пароль</label>
+                <input type="text" name="Password" placeholder="••••••••" required autocomplete="new-password" onfocus="this.type='password'" class="form-input-field" />
+            </div>
+
+            <div class="form-input-group">
+                <label class="form-input-label">Підтвердіть пароль</label>
+                <input type="text" name="ConfirmPassword" placeholder="••••••••" required autocomplete="new-password" onfocus="this.type='password'" class="form-input-field" />
+            </div>
+
+            <button type="submit" class="reg-btn">ЗАРЕЄСТРУВАТИСЯ</button>
+        }
+
+        <div class="register-footer">
+            Маєте акаунт? <a href="@Url.Action("Login", "Account")" class="register-login-link">Увійти</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Базові стилі контейнерів */
+    .register-wrapper {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        min-height: 85vh !important;
+        padding: 20px !important;
+        font-family: 'Segoe UI', sans-serif !important;
+        box-sizing: border-box !important;
+    }
+
+    .register-card {
+        background: white !important;
+        padding: 45px 40px !important;
+        border-radius: 40px !important;
+        box-shadow: 0 15px 50px rgba(0,0,0,0.1) !important;
+        width: 100% !important;
+        max-width: 500px !important;
+        text-align: center !important;
+        box-sizing: border-box !important;
+        display: block !important;
+    }
+
+    .register-cat {
+        width: 140px !important;
+        height: auto !important;
+        margin: 0 auto 20px auto !important;
+        display: block !important;
+    }
+
+    .register-title {
+        font-weight: 800 !important;
+        font-size: 2.5rem !important;
+        margin: 0 0 10px 0 !important;
+        color: #333 !important;
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .register-subtitle {
+        color: #888 !important;
+        margin-bottom: 35px !important;
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .register-form {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        box-sizing: border-box !important;
+    }
+
+    .register-error-summary {
+        color: #d9534f !important;
+        margin-bottom: 25px !important;
+        text-align: left !important;
+        background: #fff5f5 !important;
+        padding: 15px !important;
+        border-radius: 15px !important;
+        border: 1px solid #ffebeb !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+        display: block !important;
+    }
+
+    .form-input-group {
+        text-align: left !important;
+        margin-bottom: 20px !important;
+        width: 100% !important;
+        display: block !important;
+        box-sizing: border-box !important;
+    }
+
+    .form-input-label {
+        display: block !important;
+        font-weight: 600 !important;
+        margin-bottom: 10px !important;
+        color: #444 !important;
+        width: 100% !important;
+    }
+
+    .form-input-field {
+        width: 100% !important;
+        min-width: 100% !important;
+        max-width: 100% !important;
+        display: block !important;
+        padding: 18px 25px !important;
+        border: 2px solid #f0f0f0 !important;
+        border-radius: 20px !important;
+        box-sizing: border-box !important;
+        font-size: 1rem !important;
+        background-color: #fafafa !important;
+        outline: none !important;
+        margin: 0 !important;
+    }
+
+    .register-footer {
+        margin-top: 30px !important;
+        color: #666 !important;
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .register-login-link {
+        color: #FFB347 !important;
+        font-weight: 800 !important;
+        text-decoration: none !important;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+        width: 100% !important;
+        min-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
+    .reg-btn {
+        background: #FFB347 !important;
+        color: white !important;
+        border: none !important;
+        width: 100% !important;
+        min-width: 100% !important;
+        display: block !important;
+        padding: 20px !important;
+        border-radius: 20px !important;
+        font-weight: 800 !important;
+        font-size: 1.2rem !important;
+        cursor: pointer !important;
+        text-transform: uppercase !important;
+        transition: 0.3s !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+    }
+
+    .reg-btn:hover {
+        background: #ff9f1c !important;
+        transform: translateY(-2px) !important;
+    }
+
+    /* АДАПТИВНІСТЬ ДЛЯ СМАРТФОНІВ (МЕДІА-ЗАПИТ) */
+    @@media (max-width: 576px) {
+        .register-wrapper {
+            padding: 10px !important;
+        }
+
+        .register-card {
+            padding: 25px 20px !important;
+            border-radius: 25px !important;
+        }
+
+        .register-cat {
+            width: 100px !important;
+            margin-bottom: 15px !important;
+        }
+
+        .register-title {
+            font-size: 1.8rem !important;
+        }
+
+        .register-subtitle {
+            margin-bottom: 25px !important;
+            font-size: 0.9rem !important;
+        }
+
+        .form-input-field {
+            padding: 14px 18px !important;
+            border-radius: 15px !important;
+            font-size: 0.95rem !important;
+        }
+
+        .reg-btn {
+            padding: 16px !important;
+            border-radius: 15px !important;
+            font-size: 1.1rem !important;
+        }
+    }
+</style>

@@ -1,0 +1,276 @@
+@model financial_tracker.Controllers.QuestViewModel
+@{
+    ViewBag.Title = "Квести";
+}
+
+<style>
+    :root {
+        --strike-orange: #FFB347;
+        --strike-dark: #333;
+        --strike-red: #ff5e5e;
+    }
+
+    body {
+        background-color: #fcfcfc;
+    }
+
+    .quest-wrapper {
+        display: flex;
+        gap: 30px;
+        margin-top: 20px;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    .quests-column {
+        flex: 1;
+        width: 100%;
+    }
+
+    .balance-header {
+        background: white;
+        border-radius: 20px;
+        padding: 15px 25px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        box-shadow: 0 8px 25px rgba(255,179,71,0.2);
+        margin-bottom: 20px;
+        border: 2px solid var(--strike-orange);
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+        .balance-header span {
+            color: #888;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .balance-header b {
+            font-size: 28px;
+            color: var(--strike-dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+    .quest-card {
+        background: white;
+        border-radius: 25px;
+        padding: 25px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.03);
+        transition: 0.3s;
+        border-left: 8px solid #eee;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+        .quest-card.completed-border {
+            border-left-color: var(--strike-orange);
+        }
+
+        .quest-card.failed-border {
+            border-left-color: var(--strike-red);
+            background: #fff8f8;
+        }
+
+    .reward-pill {
+        background: #fff5e6;
+        color: var(--strike-orange);
+        padding: 8px 15px;
+        border-radius: 15px;
+        font-weight: 900;
+        font-size: 1.1em;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 10px;
+    }
+
+        .reward-pill.failed {
+            background: #f0f0f0;
+            color: #bbb;
+            text-decoration: line-through;
+        }
+
+    .cat-container {
+        width: 300px;
+        position: sticky;
+        top: 30px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        box-sizing: border-box;
+    }
+
+    .bubble {
+        background: var(--strike-orange);
+        color: white;
+        padding: 20px;
+        border-radius: 25px;
+        position: relative;
+        margin-bottom: 20px;
+        font-weight: 600;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(255,179,71,0.3);
+        line-height: 1.4;
+        width: 100%;
+    }
+
+        .bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: var(--strike-orange) transparent;
+        }
+
+    .cat-img {
+        width: 200px;
+        filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));
+        transition: 0.3s;
+    }
+
+        .cat-img:hover {
+            transform: scale(1.05);
+        }
+
+    .btn-collect {
+        background: var(--strike-orange);
+        color: white;
+        border: none;
+        padding: 12px 25px;
+        border-radius: 15px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.3s;
+        box-shadow: 0 4px 15px rgba(255,179,71,0.3);
+        white-space: nowrap;
+    }
+
+        .btn-collect:hover {
+            background: #ff9f1c;
+            transform: translateY(-2px);
+        }
+
+    .flying-coin {
+        position: fixed;
+        z-index: 9999;
+        font-size: 24px;
+        pointer-events: none;
+    }
+</style>
+
+<div class="strike-container">
+    <div class="quest-wrapper">
+        <div class="quests-column">
+            <h1 style="font-weight: 900; color: #1a1a1a; margin-top: 0;">🎯 Квести</h1>
+            <p style="color: #888; margin-bottom: 30px;">Виконуй завдання та збирай монетки для рейтингу</p>
+
+            @foreach (var item in Model.DailyQuests)
+            {
+                string borderClass = "";
+                if (item.IsCollected || item.CanCollectNow) { borderClass = "completed-border"; }
+                else if (item.IsFailed) { borderClass = "failed-border"; }
+
+                <div class="quest-card @borderClass">
+                    <div style="flex: 1; width: 100%;">
+                        <h3 style="margin:0; font-weight: 800; color: @(item.IsFailed ? "#999" : "#333");">@item.Quest.Title</h3>
+                        <p style="margin: 8px 0; color: #666; font-size: 0.95rem;">@item.Quest.Description</p>
+                        <div style="font-weight: 700; font-size: 0.85rem;">
+                            @if (item.IsFailed)
+                            {
+                                <span style="color: var(--strike-red);">❌ ПЕРЕВИЩЕНО ЛІМІТ: @item.CurrentProgress / @item.Quest.GoalValue грн</span>
+                            }
+                            else if (item.Quest.Type == financial_tracker.Models.QuestType.Saving && !item.CanCollectNow)
+                            {
+                                <span style="color: var(--strike-orange);">📉 Витрачено сьогодні: @item.CurrentProgress / @item.Quest.GoalValue грн</span>
+                            }
+                            else if (item.CanCollectNow)
+                            {
+                                <span style="color: #4CAF50;">✅ Квест виконано! Можна забирати.</span>
+                            }
+                            else
+                            {
+                                <span style="color: #888;">ПРОГРЕС: @item.CurrentProgress / @item.Quest.GoalValue</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; justify-content: center;">
+                        <div class="reward-pill @(item.IsFailed ? "failed" : "")">🪙 +@item.Quest.Reward</div>
+
+                        @if (item.IsFailed)
+                        {
+                            <b style="color: var(--strike-red); margin-top: 10px; font-size: 0.85rem; white-space: nowrap;">ПРОВАЛЕНО</b>
+                        }
+                        else if (item.CanCollectNow && !item.IsCollected)
+                        {
+                            <button class="btn-collect js-collect" data-id="@item.UniqueInstanceId" data-reward="@item.Quest.Reward">
+                                ЗІБРАТИ
+                            </button>
+                        }
+                        else if (item.IsCollected)
+                        {
+                            <b style="color: #4CAF50; white-space: nowrap;">ОТРИМАНО ✅</b>
+                        }
+                        else if (item.Quest.Type == financial_tracker.Models.QuestType.Saving)
+                        {
+                            <i style="color: #aaa; font-size: 0.8rem; white-space: nowrap;">Чекаємо 00:00...</i>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="cat-container">
+            <div class="balance-header" id="balance-box">
+                <span>Твої бали</span>
+                <b id="score-val">@Model.TotalPoints 🪙</b>
+            </div>
+
+            <div class="bubble">@Model.MotivationMessage</div>
+            <img src="@Url.Content("~/Content/Images/cat_quest.png")" class="cat-img" id="cat-mascot">
+        </div>
+    </div>
+</div>
+
+@section scripts {
+    <script>
+    $(document).on('click', '.js-collect', function() {
+        const btn = $(this);
+        const qId = btn.data('id');
+        const reward = btn.data('reward');
+
+        $.post('@Url.Action("CollectReward", "Home")', { questId: qId, reward: reward }, function(data) {
+            if (data.success) {
+                spawnCoins(btn);
+                setTimeout(() => {
+                    $('#score-val').text(data.newBalance + ' 🪙');
+                    btn.replaceWith('<b style="color: #4CAF50;">ОТРИМАНО ✅</b>');
+                    $('#cat-mascot').css('transform', 'scale(1.2) rotate(10deg)');
+                    setTimeout(() => $('#cat-mascot').css('transform', 'scale(1)'), 500);
+                }, 800);
+            }
+        });
+    });
+
+    function spawnCoins(btnElement) {
+        const start = btnElement.offset();
+        const end = $('#balance-box').offset();
+        for (let i = 0; i < 6; i++) {
+            const coin = $('<div class="flying-coin">🪙</div>').appendTo('body');
+            coin.css({ top: start.top, left: start.left });
+            coin.animate({ top: end.top + 10, left: end.left + 50, opacity: 0 }, 800 + (i * 150), function() { $(this).remove(); });
+        }
+    }
+    </script>
+}

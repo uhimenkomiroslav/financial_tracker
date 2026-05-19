@@ -1,0 +1,111 @@
+﻿@model IEnumerable<financial_tracker.Models.ApplicationUser>
+@{
+    ViewBag.Title = "Рейтинг лідерів";
+    bool isUserHidden = ViewBag.IsHidden ?? false;
+}
+
+<div class="strike-container" style="max-width: 800px;">
+    <div style="text-align: center; margin-bottom: 40px;">
+        <h1 style="font-weight: 900; color: #1a1a1a; margin-top: 0;">🏆 ТАБЛИЦЯ ЛІДЕРІВ</h1>
+        <p style="color: #888;">Збирай монетки 🪙 та ставай першим у STRIKE!</p>
+    </div>
+
+    <div style="text-align: right; margin-bottom: 15px;">
+        <button id="toggleVisibilityBtn" onclick="toggleVisibility()"
+                style="background: @(isUserHidden ? "#eee" : "#fff9f0");
+                       border: 2px solid @(isUserHidden ? "#ccc" : "#FFB347");
+                       color: @(isUserHidden ? "#777" : "#FFB347");
+                       padding: 10px 20px; border-radius: 15px; font-weight: 700; cursor: pointer; transition: 0.3s;">
+            @(isUserHidden ? "👁️ Показати мене в рейтингу" : "🕶️ Сховати мене з рейтингу")
+        </button>
+    </div>
+
+    <div style="background: white; border-radius: 30px; padding: 10px; box-shadow: 0 15px 50px rgba(0,0,0,0.05); border: 1px solid #f0f0f0;">
+        <div class="table-responsive-wrapper" style="margin-top: 0;">
+            <table class="strike-table" style="width: 100%;">
+                <thead>
+                    <tr style="color: #bbb; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 1px; border-bottom: 1px solid #f2f2f2;">
+                        <th style="padding: 20px 10px; text-align: center; width: 70px;">Місце</th>
+                        <th style="padding: 20px 10px; text-align: left;">Користувач</th>
+                        <th style="padding: 20px 10px; text-align: right; width: 110px;">Бали</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ int rank = 1; }
+                    @foreach (var user in Model)
+                    {
+                        bool isMe = user.UserName == User.Identity.Name;
+
+                        <tr style="transition: 0.3s; @(isMe ? "background: #fff9f0;" : "") border-bottom: 1px solid #fafafa;">
+                            <td style="padding: 15px 10px; text-align: center; vertical-align: middle;">
+                                @if (rank == 1)
+                                {<span style="font-size: 1.5rem;">🥇</span> }
+                                else if (rank == 2)
+                                { <span style="font-size: 1.5rem;">🥈</span> }
+                                else if (rank == 3)
+                                { <span style="font-size: 1.5rem;">🥉</span> }
+                                else
+                                { <span style="font-weight: 800; color: #ccc;">#@rank</span>}
+                            </td>
+                            <td style="padding: 15px 10px; vertical-align: middle;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #eee; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; border: 2px solid @(isMe ? "#FFB347" : "#f0f0f0");">
+                                        @if (!string.IsNullOrEmpty(user.ProfileImagePath))
+                                        {
+                                            <img src="@user.ProfileImagePath" style="width: 100%; height: 100%; object-fit: cover;" />
+                                        }
+                                        else
+                                        {
+                                            <span style="font-weight: bold; color: #FFB347;">@user.UserName.Substring(0, 1).ToUpper()</span>
+                                        }
+                                    </div>
+                                    <div style="min-width: 0;">
+                                        <div style="font-weight: 700; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">@user.UserName</div>
+                                        @if (isMe)
+                                        {
+                                            <span style="font-size: 0.65rem; color: #FFB347; font-weight: bold; text-transform: uppercase; display: block;">Це ти</span>
+                                            if (isUserHidden)
+                                            {
+                                                <span style="font-size: 0.65rem; color: #999; font-style: italic; display: block;">(СКРИТИЙ 🕶️)</span>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="padding: 15px 10px; text-align: right; vertical-align: middle;">
+                                <span style="font-weight: 900; color: #FFB347; font-size: 1.1rem; display: flex; align-items: center; justify-content: flex-end; gap: 4px;">
+                                    @user.TotalPoints <span style="font-size: 0.95rem;">🪙</span>
+                                </span>
+                            </td>
+                        </tr>
+                        rank++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 30px;">
+        <a href="@Url.Action("Quests", "Home")" style="text-decoration: none; color: #FFB347; font-weight: 700; font-size: 0.9rem;">
+            ⚡ Отримати більше балів у квестах
+        </a>
+    </div>
+</div>
+
+<script>
+function toggleVisibility() {
+    fetch('@Url.Action("ToggleRatingVisibility", "Home")', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) { location.reload(); }
+        else { alert("Помилка при зміні статусу."); }
+    })
+    .catch(error => console.error('Error:', error));
+}
+</script>

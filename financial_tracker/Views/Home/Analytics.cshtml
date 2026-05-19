@@ -1,0 +1,355 @@
+@model IEnumerable<financial_tracker.Models.Transaction>
+@{
+    ViewBag.Title = "Аналітика";
+}
+
+<div class="strike-container">
+
+    @* 1. ВЕРХНЯ ПАНЕЛЬ *@
+    <div style="display: flex; justify-content: space-between; align-items: center; background: white; padding: 25px 35px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 30px; border: 1px solid #f0f0f0; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <p style="margin: 0; color: #888; font-weight: 600; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px;">Твій баланс</p>
+            <h2 style="margin: 5px 0 0; font-weight: 900; color: #1a1a1a; font-size: 2.4rem;">
+                @((ViewBag.Balance ?? 0).ToString("N2")) <span style="color: #FFB347;">грн</span>
+            </h2>
+        </div>
+        <a href="@Url.Action("Index", "Transactions")" style="text-decoration: none; background: #FFB347; color: white; padding: 16px 28px; border-radius: 20px; font-weight: 800; display: flex; align-items: center; gap: 12px; transition: 0.3s; box-shadow: 0 10px 20px rgba(255, 179, 71, 0.2);">
+            <span style="font-size: 1.2rem;">💸</span> Додати транзакцію
+        </a>
+    </div>
+
+    <h1 style="font-weight: 800; color: #333; margin-bottom: 5px; font-size: 2.2rem;">📊 Фінансова аналітика</h1>
+    <p id="dateDisplay" style="color: #FFB347; font-weight: 700; margin-bottom: 25px; font-size: 1.2rem;"></p>
+
+    @* 2. ФІЛЬТРИ *@
+    <div style="display: flex; gap: 15px; margin-bottom: 30px; align-items: center; flex-wrap: wrap;">
+        <div style="display: flex; background: #fdfdfd; padding: 5px; border-radius: 20px; border: 1px solid #eee; flex-wrap: wrap; gap: 2px;">
+            <button onclick="changeMode('day')" id="btn-day" class="period-btn active">День</button>
+            <button onclick="changeMode('week')" id="btn-week" class="period-btn">Тиждень</button>
+            <button onclick="changeMode('month')" id="btn-month" class="period-btn">Місяць</button>
+            <button onclick="changeMode('year')" id="btn-year" class="period-btn">Рік</button>
+            <button onclick="changeMode('all')" id="btn-all" class="period-btn">Всі</button>
+        </div>
+
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <input type="date" id="datePicker" onchange="manualDateChange('start')" class="custom-input">
+            <div id="endPickerContainer" style="display:none; align-items:center; gap:10px;">
+                <span style="color:#FFB347; font-weight: 900;">→</span>
+                <input type="date" id="datePickerEnd" onchange="manualDateChange('end')" class="custom-input">
+            </div>
+            <select id="yearSelect" onchange="manualDateChange('year')" style="display:none;" class="custom-input">
+                @for (int y = DateTime.Now.Year; y >= 2020; y--)
+                {
+                    <option value="@y">@y рік</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    @* 3. ГРАФІКИ (АДАПТИВНА СІТКА) *@
+    <div class="dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+        <div class="chart-card">
+            <h3 class="chart-title-big">Динаміка витрат</h3>
+            <div style="height: 320px; position: relative;">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card" style="display: flex; flex-direction: column; align-items: center; position: relative;">
+            <h3 class="chart-title-big" style="align-self: flex-start;">Витрати за категоріями</h3>
+            <div style="text-align: center; margin-bottom: 15px; background: #fffcf5; padding: 10px 20px; border-radius: 15px; border: 1px solid #ffeeba; width: 100%;">
+                <p id="topCategoryText" style="margin: 0; font-weight: 800; color: #444; font-size: 1.15rem;">Твій топ витрат це: <span style="color: #FFB347;">—</span></p>
+            </div>
+            <div id="mascotDiv" style="height: 110px; margin: 5px 0; display: flex; align-items: center; justify-content: center; z-index: 2;">
+                <img id="categoryCat" src="@Url.Content("~/Content/Images/cat_home.png")" style="height: 100%; transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);" alt="Cat">
+            </div>
+            <div style="height: 220px; width: 100%; position: relative; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));">
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <div id="noDataText" style="text-align: center; color: #ccc; margin-top: 20px; font-weight: 600; display:none;">Дані відсутні</div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .period-btn {
+        padding: 10px 15px;
+        border-radius: 15px;
+        border: none;
+        background: transparent;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.3s;
+        color: #aaa;
+    }
+
+        .period-btn.active {
+            background: #FFB347;
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 179, 71, 0.3);
+        }
+
+    .chart-card {
+        background: white;
+        padding: 35px;
+        border-radius: 40px;
+        box-shadow: 0 15px 45px rgba(0,0,0,0.04);
+        border: 1px solid #f2f2f2;
+    }
+
+    .chart-title-big {
+        margin: 0 0 25px 0;
+        color: #222;
+        font-weight: 900;
+        font-size: 1.6rem;
+        letter-spacing: -0.5px;
+    }
+
+    .custom-input {
+        padding: 10px 15px;
+        border-radius: 15px;
+        border: 1px solid #eee;
+        outline: none;
+        cursor: pointer;
+        background: #fdfdfd;
+        font-weight: 600;
+        color: #555;
+    }
+
+    #categoryCat.changing {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+</style>
+
+@section scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        @{
+            var serializedData = "[]";
+            if (Model != null) {
+                var data = Model.Select(t => new {
+                    Amount = (double)t.Amount,
+                    Type = t.Type != null ? t.Type.ToString() : "Expense",
+                    Category = t.Category ?? "Різне",
+                    DateStr = t.Date.ToString("yyyy-MM-dd")
+                }).ToList();
+                serializedData = Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(data)).ToString();
+            }
+        }
+
+        const transactions = @Html.Raw(serializedData);
+        const imageBasePath = '@Url.Content("~/Content/Images/")';
+
+        function getTodayString() {
+            const now = new Date();
+            return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        }
+
+        function parseLocalDate(dateStr) {
+            if(!dateStr) return new Date();
+            const [year, month, day] = dateStr.split('-');
+            return new Date(year, month - 1, day, 12, 0, 0);
+        }
+
+        function formatDateToISO(date) {
+            return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+        }
+
+        let currentMode = 'day';
+        let mainChart, categoryChart;
+
+        function toggleInputs(showDate, showEnd, showYear) {
+            document.getElementById('datePicker').style.display = showDate ? 'block' : 'none';
+            document.getElementById('endPickerContainer').style.display = showEnd ? 'flex' : 'none';
+            document.getElementById('yearSelect').style.display = showYear ? 'block' : 'none';
+        }
+
+        function changeMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + mode).classList.add('active');
+
+            const limit = getTodayString();
+            const startPicker = document.getElementById('datePicker');
+            const endPicker = document.getElementById('datePickerEnd');
+
+            startPicker.max = limit;
+            if(endPicker) endPicker.max = limit;
+
+            if (mode === 'all') {
+                toggleInputs(false, false, false);
+                updateAnalytics(null);
+            } else {
+                let dEnd = parseLocalDate(limit);
+                let dStart = new Date(dEnd);
+
+                if (mode === 'week') dStart.setDate(dEnd.getDate() - 6);
+                else if (mode === 'month') dStart.setMonth(dEnd.getMonth() - 1);
+
+                startPicker.value = formatDateToISO(dStart);
+                if(endPicker) endPicker.value = limit;
+
+                manualDateChange('init');
+            }
+        }
+
+        function manualDateChange(trigger) {
+            if (currentMode === 'all') return;
+            const startInput = document.getElementById('datePicker');
+            const endInput = document.getElementById('datePickerEnd');
+            const yearSelect = document.getElementById('yearSelect');
+            const limitStr = getTodayString();
+            const maxAllowed = parseLocalDate(limitStr);
+
+            toggleInputs(currentMode !== 'year', (currentMode === 'week' || currentMode === 'month'), currentMode === 'year');
+
+            if (currentMode === 'year') {
+                updateAnalytics(new Date(yearSelect.value, 0, 1, 12, 0, 0));
+                return;
+            }
+
+            let dStart = parseLocalDate(startInput.value);
+            let dEnd = parseLocalDate(endInput.value || limitStr);
+
+            if (trigger === 'start') {
+                let dNewEnd = new Date(dStart);
+                if (currentMode === 'week') dNewEnd.setDate(dStart.getDate() + 6);
+                else if (currentMode === 'month') dNewEnd.setMonth(dStart.getMonth() + 1);
+                if (dNewEnd > maxAllowed) dNewEnd = new Date(maxAllowed);
+                dEnd = dNewEnd;
+            }
+            else if (trigger === 'end') {
+                let dNewStart = new Date(dEnd);
+                if (currentMode === 'week') dNewStart.setDate(dEnd.getDate() - 6);
+                else if (currentMode === 'month') dNewStart.setMonth(dEnd.getMonth() - 1);
+                dStart = dNewStart;
+            }
+
+            if (dEnd > maxAllowed) dEnd = new Date(maxAllowed);
+            if (dStart > dEnd) dStart = new Date(dEnd);
+
+            startInput.value = formatDateToISO(dStart);
+            if(endInput) endInput.value = formatDateToISO(dEnd);
+
+            updateAnalytics(dStart);
+        }
+
+        function updateAnalytics(baseDate) {
+            let startDate, endDate, dateText;
+            const limitStr = getTodayString();
+            const limitDate = parseLocalDate(limitStr);
+            limitDate.setHours(23, 59, 59);
+
+            if (currentMode === 'all') {
+                dateText = "За весь час";
+                renderCharts(transactions.filter(t => t.Type === "Expense" || t.Type === "Витрата"), dateText);
+                return;
+            }
+
+            if (currentMode === 'day') {
+                startDate = new Date(baseDate); startDate.setHours(0,0,0);
+                endDate = new Date(baseDate); endDate.setHours(23,59,59);
+                dateText = startDate.toLocaleDateString('uk-UA');
+            } else if (currentMode === 'year') {
+                const year = parseInt(document.getElementById('yearSelect').value);
+                startDate = new Date(year, 0, 1, 0, 0, 0);
+                endDate = new Date(year, 11, 31, 23, 59, 59);
+                if (endDate > limitDate) endDate = limitDate;
+                dateText = year + " рік";
+            } else {
+                startDate = parseLocalDate(document.getElementById('datePicker').value); startDate.setHours(0,0,0);
+                endDate = parseLocalDate(document.getElementById('datePickerEnd').value); endDate.setHours(23,59,59);
+                dateText = startDate.toLocaleDateString('uk-UA') + " — " + endDate.toLocaleDateString('uk-UA');
+            }
+
+            renderCharts(transactions.filter(t => {
+                const tDate = parseLocalDate(t.DateStr);
+                return tDate >= startDate && tDate <= endDate && (t.Type === "Expense" || t.Type === "Витрата");
+            }), dateText);
+        }
+
+        function renderCharts(filtered, dateText) {
+            document.getElementById('dateDisplay').innerText = dateText;
+            const catMap = {}, dateMap = {}, countMap = {};
+
+            filtered.forEach(t => {
+                const absAmount = Math.abs(t.Amount);
+                catMap[t.Category] = (catMap[t.Category] || 0) + absAmount;
+                countMap[t.Category] = (countMap[t.Category] || 0) + 1;
+                dateMap[t.DateStr] = (dateMap[t.DateStr] || 0) + absAmount;
+            });
+
+            let topCat = null, maxAmount = 0, maxCount = 0;
+            for (let cat in catMap) {
+                if (catMap[cat] > maxAmount || (catMap[cat] === maxAmount && countMap[cat] > maxCount)) {
+                    maxAmount = catMap[cat];
+                    maxCount = countMap[cat];
+                    topCat = cat;
+                }
+            }
+
+            document.querySelector('#topCategoryText span').innerText = topCat ? topCat : "—";
+            updateCatMascot(filtered.length > 0 ? topCat : null);
+            initCharts(Object.keys(dateMap).sort().map(d => ({ label: d, value: dateMap[d] })), Object.keys(catMap), Object.values(catMap));
+        }
+
+        function updateCatMascot(category) {
+            const catImg = document.getElementById('categoryCat');
+            let fileName = "cat_settings.png";
+
+            if (category) {
+                const cat = category.toLowerCase();
+                if (cat.includes("продукти") || cat.includes("їжа")) fileName = "cat_food.png";
+                else if (cat.includes("транспорт")) fileName = "cat_transport.png";
+                else if (cat.includes("таксі")) fileName = "cat_taxi.png";
+                else if (cat.includes("розваги")) fileName = "cat_entertainment.png";
+                else if (cat.includes("покупки") || cat.includes("шопінг")) fileName = "cat_shopping.png";
+                else if (cat.includes("здоров")) fileName = "cat_health.png";
+                else if (cat.includes("дім") || cat.includes("житло")) fileName = "cat_home2.png";
+                else fileName = "cat_settings.png";
+            }
+
+            catImg.classList.add('changing');
+            setTimeout(() => {
+                catImg.src = imageBasePath + fileName;
+                catImg.classList.remove('changing');
+            }, 400);
+        }
+
+        function initCharts(lineData, donutLabels, donutData) {
+            const ctxMain = document.getElementById('mainChart').getContext('2d');
+            const ctxCat = document.getElementById('categoryChart').getContext('2d');
+            if (mainChart) mainChart.destroy();
+            if (categoryChart) categoryChart.destroy();
+
+            mainChart = new Chart(ctxMain, {
+                type: 'line',
+                data: {
+                    labels: lineData.map(d => d.label),
+                    datasets: [{ data: lineData.map(d => d.value), borderColor: '#FFB347', backgroundColor: 'rgba(255, 179, 71, 0.1)', fill: true, tension: 0.4, borderWidth: 4, pointRadius: 3 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            const hasData = donutData.length > 0;
+            document.getElementById('noDataText').style.display = hasData ? 'none' : 'block';
+
+            categoryChart = new Chart(ctxCat, {
+                type: 'doughnut',
+                data: {
+                    labels: hasData ? donutLabels : ['Немає даних'],
+                    datasets: [{
+                        data: hasData ? donutData : [1],
+                        backgroundColor: hasData ? ['#FFB347', '#4BC0C0', '#FF6384', '#36A2EB', '#9966FF', '#FF9F40'] : ['#f0f0f0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        window.onload = function() { changeMode('day'); };
+    </script>
+}
